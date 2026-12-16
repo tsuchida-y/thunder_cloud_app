@@ -177,3 +177,17 @@ test('clouds と system: ログインした人は読めるが、誰も書けな�
   await assertFails(me().doc('clouds/c1').set({ status: 'ended' }));
   await assertFails(me().doc('system/amedas_latest').set({ stations: [1] }));
 });
+
+test('members: アプリが開くたびに書く内容（開いた時刻、言語、いまいる場所）が通る', async () => {
+  // member_service.dart の touch() と同じ形。locale を許可リストに入れ忘れると、この書き込みが丸ごと断られる（2.0.1 で起きた）
+  const ref = me().doc('members/me');
+  for (const locale of ['ja', 'en']) {
+    await assertSucceeds(ref.set({
+      lastOpenedAt: serverTimestamp(),
+      locale,
+      location: { latitude: 39.73, longitude: 141.08 },
+      locationUpdatedAt: serverTimestamp(),
+    }, { merge: true }));
+  }
+  await assertFails(ref.set({ locale: 'fr' }, { merge: true }));
+});
